@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Salon</title>
+<meta name="description" content="Paintings made by code from Baudelaire's sentences. Change a word and the picture is painted again.">
+<meta property="og:title" content="Le Salon">
+<meta property="og:description" content="Change one word of Baudelaire's sentence and the painting repaints itself.">
+<meta name="theme-color" content="#16242f">
+<style>
+:root{color-scheme:dark;--wall:#1b2c3a;--ink:#f3eee4;--soft:#cfc8ba;--line:#ffffff2e;--serif:"Bodoni 72","Bodoni MT",Didot,"Playfair Display",Georgia,"Times New Roman",serif;--sans:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip;transition:background-color 1.6s linear}
+h1,h2,p,ol,ul,figure,dl,dd{margin:0;padding:0}
+ol,ul{list-style:none}
+a{color:inherit;text-underline-offset:.2em}
+img,video,canvas{display:block;max-width:100%;height:auto}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:3px}
+.fr{display:none}
+html[lang=fr] .fr{display:revert}
+html[lang=fr] .en{display:none}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+
+/* top */
+.top{display:flex;align-items:center;gap:clamp(14px,2.4vw,30px);padding-block:12px}
+h1{font:400 clamp(27px,3vw,34px)/1 var(--serif);margin-right:auto;white-space:nowrap}
+.top a{font-size:15px;text-decoration:none;color:var(--soft);padding-block:11px}
+.top a:hover{color:var(--ink);text-decoration:underline}
+.lang{display:flex;border:1px solid var(--line);border-radius:99px}
+.lang button{min-width:46px;min-height:42px;font-size:14px;color:var(--soft);border-radius:99px}
+.lang button[aria-pressed=true]{background:var(--ink);color:#1a1a1a}
+
+/* the hang */
+.hang{display:grid;grid-template-columns:minmax(0,1fr) clamp(104px,11.5vw,146px);gap:clamp(14px,2vw,28px);width:min(100%,calc((100svh - 392px)*1.7778 + 176px));min-width:min(100%,660px);margin-inline:auto}
+.big{position:relative;aspect-ratio:16/9;background:#cdc3b1;box-shadow:0 22px 46px -14px #000000a8,0 3px 8px #0000005c}
+.big canvas{width:100%;height:100%}
+.big noscript img{position:absolute;inset:0;width:100%}
+.busy{position:absolute;left:14px;bottom:12px;padding:5px 12px;border-radius:99px;background:#000000a6;font-size:14px;opacity:0;transition:opacity .3s}
+.busy.on{opacity:1}
+.places{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.places button{padding:0;text-align:left;font-size:14px;line-height:1.3;color:var(--soft)}
+.places img{width:100%;aspect-ratio:16/9;object-fit:cover;box-shadow:0 6px 14px -5px #000000a0;margin-bottom:5px;outline:2px solid transparent;outline-offset:3px}
+.places button:hover{color:var(--ink)}
+.places [aria-pressed=true]{color:var(--ink)}
+.places [aria-pressed=true] img{outline-color:var(--ink)}
+
+/* the sentence */
+.words{max-width:1040px;margin:clamp(20px,3svh,30px) auto 0;text-align:center}
+.say{font:italic 400 clamp(22px,2.35vw,31px)/1.5 var(--serif);text-wrap:balance}
+.w{cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone;background-repeat:no-repeat;background-size:100% .34em;background-position:0 1.02em;padding:0 .08em .16em;white-space:normal}
+.w:hover,.w[aria-expanded=true]{background-size:100% .62em;background-position:0 .82em}
+.plus{display:inline-block;font:500 14px/1 var(--sans);font-style:normal;padding:9px 13px;margin:0 .25em;border:1px dashed #ffffff73;border-radius:99px;vertical-align:.18em;cursor:pointer;color:var(--ink);white-space:nowrap}
+.plus:hover{background:#ffffff1f}
+.orig{text-wrap:balance;margin-top:8px;font:italic 400 17px/1.5 var(--serif);color:var(--soft)}
+html[lang=fr] .orig{display:none}
+.did{margin-top:12px;min-height:1.6em;font-size:16px;color:var(--ink)}
+.under{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 22px;margin-top:4px;font-size:15px;color:var(--soft)}
+.under button,.under a{min-height:44px;display:inline-flex;align-items:center;padding:0;text-decoration:underline;text-underline-offset:.25em;text-decoration-color:#ffffff66}
+.under button:hover,.under a:hover{color:var(--ink)}
+.under [hidden]{display:none}
+
+/* choosing a word */
+.pick{position:absolute;z-index:20;width:max-content;max-width:min(430px,calc(100vw - 32px));padding:8px;background:#f5f0e6;color:#1c1a17;border-radius:10px;box-shadow:0 18px 44px #000000a0;text-align:left}
+.pick[hidden]{display:none}
+.pick button{display:block;width:100%;min-height:46px;padding:7px 14px 8px;text-align:left;border-radius:6px;font:italic 400 20px/1.3 var(--serif)}
+.pick small{display:block;font:400 14px/1.35 var(--sans);color:#5d564b}
+.pick button:hover,.pick button:focus-visible{background:#e3dac8;outline:none}
+.pick [aria-checked=true]{background:#1c1a17;color:#f5f0e6}
+.pick [aria-checked=true] small{color:#d3cabb}
+.pick .none{font:400 16px/1.3 var(--sans)}
+
+/* lower rooms */
+section{padding-block:clamp(56px,8vw,104px) 0}
+h2{font:400 clamp(31px,4.2vw,50px)/1.06 var(--serif);text-wrap:balance}
+.lead{max-width:62ch;margin-top:12px;color:var(--soft)}
+.film{margin-top:26px;width:min(100%,calc((100svh - 60px)*1.7778));min-width:min(100%,620px);aspect-ratio:16/9;background:#000;box-shadow:0 22px 46px -14px #000000a8}
+.loops{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,1.6vw,20px);margin-top:28px}
+.loops li{grid-column:span 3}
+.loops li:nth-child(1){grid-column:span 6}
+.loops video{width:100%;aspect-ratio:16/9;object-fit:cover;background:#0003}
+.loops p{margin-top:8px;font:italic 400 20px/1.35 var(--serif)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:end;margin-top:28px}
+.two figcaption,.stage figcaption{margin-top:10px;font-size:15px;color:var(--soft)}
+.lit{position:relative}
+.lit img{width:100%;box-shadow:0 14px 30px -10px #000000a0}
+.lit img+img{position:absolute;inset:0;opacity:0;transition:opacity .5s}
+.lit img.on{opacity:1}
+.two>figure:last-child img{width:100%;box-shadow:0 14px 30px -10px #000000a0}
+.keys{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.keys button{min-height:46px;padding:8px 18px;border:1px solid var(--line);border-radius:99px;font:italic 400 19px/1.25 var(--serif)}
+.keys button:hover{background:#ffffff1c}
+.keys [aria-pressed=true]{background:var(--ink);color:#1c1a17;border-color:var(--ink)}
+.stage{margin-top:28px;width:min(100%,calc((100svh - 190px)*1.7778));min-width:min(100%,620px)}
+.stage .stack{position:relative;aspect-ratio:16/9;background:#cdc3b1;box-shadow:0 22px 46px -14px #000000a8}
+.stage .stack img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .35s}
+.stage .stack img.on{opacity:1}
+.stage input{width:100%;height:44px;margin:12px 0 0;accent-color:var(--ink);cursor:pointer}
+.stage figcaption{font-size:17px;color:var(--ink);min-height:3.1em}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);margin-top:36px}
+.facts b{display:block;font:400 24px/1.2 var(--serif);margin-bottom:6px}
+.facts p{color:var(--soft);font-size:16px}
+footer{margin-top:clamp(64px,9vw,120px);background:#00000047;padding-block:clamp(32px,4vw,56px)}
+footer h2{font-size:28px}
+footer ul{margin-top:16px;columns:2;column-gap:48px;font-size:15px;color:var(--soft)}
+footer li{break-inside:avoid;padding-bottom:10px;overflow-wrap:anywhere}
+
+@media(max-width:760px){
+ .top{flex-wrap:wrap;gap:0 18px}
+ .top nav{order:3;width:100%;display:flex;gap:20px}
+ .hang{grid-template-columns:minmax(0,1fr);width:100%;min-width:0}
+ .big{margin-inline:-20px}
+ .places{flex-direction:row;gap:10px}
+ .places button{flex:1}
+ .words{text-align:left}
+ .plus{padding:15px 15px;margin-block:4px;margin-left:0}
+ .under{justify-content:flex-start}
+ .loops li,.loops li:nth-child(1){grid-column:span 6}
+ .two,.facts{grid-template-columns:minmax(0,1fr)}
+ footer ul{columns:1}
+ .pick{position:fixed;left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:16px 16px 0 0;padding:14px 12px max(14px,env(safe-area-inset-bottom));max-height:70svh;overflow:auto}
+}
+@media(min-width:761px){.top nav{display:flex;gap:clamp(14px,2.4vw,30px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+ <h1>Le Salon</h1>
+ <nav>
+  <a href="#film"><span class="en">The film</span><span class="fr">Le film</span></a>
+  <a href="#moving"><span class="en">Moving</span><span class="fr">En mouvement</span></a>
+  <a href="#original"><span class="en">The original</span><span class="fr">L’original</span></a>
+  <a href="#how"><span class="en">How it works</span><span class="fr">La méthode</span></a>
+ </nav>
+ <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="fr" lang="fr">FR</button></div>
+</header>
+
+<main>
+<div class="wrap">
+ <div class="hang">
+  <div class="big"><canvas id="toile" width="1600" height="900" role="img"></canvas><span class="busy" id="busy" aria-hidden="true"></span>
+   <noscript><img src="paintings/rocs-non-azur-nuee.webp" alt="Two pale rocks in a blue sea with a flock of white birds between them"></noscript></div>
+  <div class="places" id="places" role="group" aria-label="Places"></div>
+ </div>
+ <div class="words">
+  <p class="say" id="say"></p>
+  <p class="orig" id="orig" lang="fr"></p>
+  <p class="did" id="did" aria-live="polite"></p>
+  <div class="under"><span id="src"></span><button type="button" id="back" hidden><span class="en">Put the first words back</span><span class="fr">Remettre les premiers mots</span></button><a id="save" download><span class="en">Save this painting</span><span class="fr">Enregistrer ce tableau</span></a><button type="button" id="link"><span class="en">Copy its link</span><span class="fr">Copier le lien</span></button></div>
+ </div>
+</div>
+<div class="pick" id="pick" role="menu" hidden></div>
+
+<section id="film"><div class="wrap">
+ <h2><span class="en">How a sentence becomes a painting</span><span class="fr">Comment une phrase devient un tableau</span></h2>
+ <p class="lead"><span class="en">Two and a half minutes: the sentence, the code, the failures, and the real painting at the end. Some parts flash and move fast.</span><span class="fr">Deux minutes et demie : la phrase, le code, les échecs et, à la fin, le vrai tableau. Certains passages clignotent et vont très vite.</span></p>
+ <video class="film" controls playsinline preload="none" poster="film/le-salon.jpg" src="film/le-salon.mp4"></video>
+</div></section>
+
+<section id="moving"><div class="wrap">
+ <h2><span class="en">The verb does the moving</span><span class="fr">C’est le verbe qui met en mouvement</span></h2>
+ <p class="lead"><span class="en">Each clip is painted twelve times a second, stroke by stroke, like stop motion.</span><span class="fr">Chaque séquence est peinte douze fois par seconde, touche par touche, comme de l’image par image.</span></p>
+ <ul class="loops" id="loops"></ul>
+</div></section>
+
+<section id="original"><div class="wrap">
+ <h2><span class="en">The painting he was writing about</span><span class="fr">Le tableau dont il parlait</span></h2>
+ <p class="lead"><span class="en">Octave Penguilly L’Haridon painted these small gulls in 1858. Baudelaire kept the blue, the rocks and the birds, and left out the brown sand that fills the front. We painted ours from his sentence before we looked the original up. Press his words to see what each one kept.</span><span class="fr">Octave Penguilly L’Haridon a peint ces petites mouettes en 1858. Baudelaire a gardé l’azur, les roches et les oiseaux, et n’a rien dit du sable brun qui remplit le premier plan. Nous avons peint le nôtre d’après sa phrase avant de chercher l’original. Touchez ses mots pour voir ce que chacun a gardé.</span></p>
+ <div class="keys" id="keys">
+  <button type="button" data-lit="blue" aria-pressed="false"><span class="en">the intense azure of sky and water</span><span class="fr">l’azur intense du ciel et de l’eau</span></button>
+  <button type="button" data-lit="rocks" aria-pressed="false"><span class="en">two blocks of rock</span><span class="fr">deux quartiers de roche</span></button>
+  <button type="button" data-lit="birds" aria-pressed="false"><span class="en">a plague of white birds</span><span class="fr">une plaie d’oiseaux blancs</span></button>
+ </div>
+ <div class="two">
+  <figure><div class="lit" id="lit"><img src="paintings/original.jpg" width="1600" height="1243" loading="lazy" alt="A tall brown rock on a beach, blue sea and sky behind it, dozens of small white gulls on the sand"><img data-k="blue" src="paintings/original-blue.jpg" loading="lazy" alt=""><img data-k="rocks" src="paintings/original-rocks.jpg" loading="lazy" alt=""><img data-k="birds" src="paintings/original-birds.jpg" loading="lazy" alt=""></div>
+   <figcaption><span class="en">Penguilly L’Haridon, <i lang="fr">Les Petites Mouettes</i>, 1858. Musée des Beaux-Arts, Rennes.</span><span class="fr">Penguilly L’Haridon, <i>Les Petites Mouettes</i>, 1858. Musée des Beaux-Arts, Rennes.</span></figcaption></figure>
+  <figure><img src="paintings/ours.jpg" width="1600" height="900" loading="lazy" alt="Our painting: two pale rocks standing in a blue sea, a huge flock of white birds between them">
+   <figcaption><span class="en">Ours, from the sentence alone.</span><span class="fr">Le nôtre, d’après la phrase seule.</span></figcaption></figure>
+ </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+ <h2><span class="en">From bare shapes to the last bird</span><span class="fr">Des formes nues au dernier oiseau</span></h2>
+ <p class="lead"><span class="en">These are real stages of one painting. Drag to lay the paint on.</span><span class="fr">Voici de vraies étapes d’un même tableau. Faites glisser pour poser la peinture.</span></p>
+ <figure class="stage"><div class="stack" id="stack"></div><input type="range" id="stage" min="0" value="0" step="1" aria-label="Stage of the painting"><figcaption id="stagecap" aria-live="polite"></figcaption></figure>
+ <div class="facts">
+  <p><b><span class="en">Who does what</span><span class="fr">Qui fait quoi</span></b><span class="en">No image model made these pictures. Claude, an AI, wrote the painter’s code and can read a new sentence for it. On this page, a fixed list of words does the reading.</span><span class="fr">Aucun modèle d’images n’a fait ces tableaux. Claude, une IA, a écrit le code du peintre et peut lire une phrase nouvelle pour lui. Sur cette page, c’est une simple liste de mots qui lit.</span></p>
+  <p><b><span class="en">Painted beforehand</span><span class="fr">Peints à l’avance</span></b><span class="en">The painter runs on a computer, not in a browser yet. So the 120 pictures you can reach by changing words were painted before you came.</span><span class="fr">Le peintre tourne sur un ordinateur, pas encore dans un navigateur. Les 120 tableaux que vos mots peuvent appeler ont donc été peints avant votre visite.</span></p>
+  <p><b><span class="en">It failed four times</span><span class="fr">Quatre échecs</span></b><span class="en">Four harsh reviews passed 2 pictures of 28, then 14 of 26, 8 of 26 and 9 of 26. People are still its weak spot. Landscapes are where it got good.</span><span class="fr">Quatre critiques sévères ont accepté 2 tableaux sur 28, puis 14 sur 26, 8 sur 26 et 9 sur 26. Les personnages restent son point faible. C’est dans le paysage qu’il a progressé.</span></p>
+ </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <h2><span class="en">Credits</span><span class="fr">Crédits</span></h2>
+ <ul>
+  <li><span class="en">Directed by Adem Vessell. Code written by Claude.</span><span class="fr">Direction : Adem Vessell. Code écrit par Claude.</span></li>
+  <li><span class="en">Music and sound: Adem Vessell, made with ElevenLabs and Codex.</span><span class="fr">Musique et son : Adem Vessell, avec ElevenLabs et Codex.</span></li>
+  <li><span class="en">Sentences: Charles Baudelaire, Salon of 1846 (the sky) and Salon of 1859 (the rocks, the snow), slightly shortened. The words you swap in are ours, and so are the river and the boats.</span><span class="fr">Phrases : Charles Baudelaire, Salon de 1846 (le ciel) et Salon de 1859 (les roches, la neige), légèrement abrégées. Les mots de remplacement sont de nous, comme le fleuve et les bateaux.</span></li>
+  <li><span class="en">Photo of</span><span class="fr">Photo des</span> <i lang="fr">Petites Mouettes</i><span class="en">:</span><span class="fr"> :</span> Caroline Léna Becker, <a href="https://commons.wikimedia.org/wiki/File:Les_Petites_mouettes,_rivage_de_Belle-Isle_en_mer.JPG">Wikimedia Commons</a>.</li>
+  <li><span class="en">Body movement: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Conversion by Bruce Hahne.</span><span class="fr">Mouvements des corps : CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu, créée avec le soutien de NSF EIA-0196217. Conversion : Bruce Hahne.</span></li>
+  <li><span class="en">Body shapes: Blender Studio Human Base Meshes, CC0.</span><span class="fr">Formes des corps : Blender Studio Human Base Meshes, CC0.</span></li>
+  <li><span class="en">The neural network shown in the film: IBM Granite 3.3 2B, Apache 2.0.</span><span class="fr">Le réseau de neurones montré dans le film : IBM Granite 3.3 2B, Apache 2.0.</span></li>
+ </ul>
+</div></footer>
+
+<script src="data.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
